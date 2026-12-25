@@ -1,0 +1,39 @@
+name: Build Hugo Resources Cache
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-cache:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.168.0'
+          extended: true
+
+      - name: Install Dart Sass
+        run: sudo snap install dart-sass
+
+      - name: Build production and development resources cache
+        run: |
+          hugo --minify
+          hugo -e development --baseURL="http://localhost:1313/"
+
+      - name: Commit updated resources cache
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add -f resources/
+          git diff --staged --quiet || (git commit -m "chore: update hugo resources cache" && git push)
